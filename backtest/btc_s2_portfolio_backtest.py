@@ -43,7 +43,7 @@ def simulate(data: pd.DataFrame, stop_kind: str, stop_value: float,
     for signal_ts in signal_indices:
         signal_i = index_positions[signal_ts]
         entry_i = signal_i + 1
-        if entry_i >= len(data) or entry_i <= last_exit_idx:
+        if entry_i + HORIZON_HOURS > len(data) or entry_i <= last_exit_idx:
             continue
 
         entry_bar = data.iloc[entry_i]
@@ -69,11 +69,15 @@ def simulate(data: pd.DataFrame, stop_kind: str, stop_value: float,
             bar = data.iloc[j]
             stop_hit = float(bar.low) <= stop_price
             target_hit = float(bar.high) >= target_price
+            bar_open = float(bar.open)
             if stop_hit:
                 # Conservative intrabar ordering when both levels are touched.
-                exit_i, exit_raw, exit_reason = j, stop_price, "stop_loss"
+                # A gap below the stop is filled at the worse opening price.
+                stop_fill = min(stop_price, bar_open)
+                exit_i, exit_raw, exit_reason = j, stop_fill, "stop_loss"
                 break
             if target_hit:
+                # Limit target is not credited with favorable gap improvement.
                 exit_i, exit_raw, exit_reason = j, target_price, "target"
                 break
 
