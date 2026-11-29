@@ -23,7 +23,8 @@ A scheduled run executes daily at 00:40 UTC.
 - Fixed stop scenarios: $250, $500 and $750 below raw entry.
 - ATR scenario: 1.5 x previous completed UTC daily ATR(14), calculated without look-ahead.
 - Target: +$500 by default; maximum holding period: 72 hours; otherwise exit at 72-hour close.
-- If stop and target are both touched in one hourly candle, stop is assumed first (conservative).
+- If stop and target are both touched in one hourly candle, stop is assumed first (conservative); a gap below the stop is filled at the worse candle open.
+- Entries without a full 72-hour observation window are excluded from Phase 2 to avoid counting incomplete trades.
 - Estimated costs: 10 bps fee and 5 bps adverse slippage per side by default; both configurable in the manual workflow.
 - New signals are ignored while a trade is open. The next eligible signal must occur after the prior exit.
 - P&L is reported in USD per 1 BTC. It is not account-level P&L or a return on allocated capital.
