@@ -1,6 +1,11 @@
 name: BTC S2 1H Backtest
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "backtest/**"
+      - ".github/workflows/btc-s2-backtest.yml"
   workflow_dispatch:
     inputs:
       start_date:
