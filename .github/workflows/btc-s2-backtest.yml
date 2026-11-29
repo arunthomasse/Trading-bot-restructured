@@ -11,8 +11,15 @@ on:
         description: "BTC price target in USD points"
         required: false
         default: "500"
+      fee_bps:
+        description: "Estimated fee per side in basis points (10 = 0.10%)"
+        required: false
+        default: "10"
+      slippage_bps:
+        description: "Estimated adverse slippage per side in basis points"
+        required: false
+        default: "5"
   schedule:
-    # Daily at 00:40 UTC, after the previous UTC day has closed.
     - cron: "40 0 * * *"
 
 permissions:
@@ -25,31 +32,35 @@ concurrency:
 jobs:
   backtest:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
           cache: "pip"
           cache-dependency-path: "backtest/requirements.txt"
-
       - name: Install dependencies
         run: python -m pip install -r backtest/requirements.txt
-
-      - name: Run five-year BTC S2 backtest
+      - name: Run Phase 1 event study
         env:
           START_DATE: ${{ github.event.inputs.start_date || '2021-11-30' }}
           TARGET_POINTS: ${{ github.event.inputs.target_points || '500' }}
         run: |
-          python backtest/btc_s2_backtest.py \
-            --start "$START_DATE" \
-            --target "$TARGET_POINTS" \
-            --out output
-
+          python backtest/btc_s2_backtest.py --start "$START_DATE" --target "$TARGET_POINTS" --out output/phase1
+      - name: Run Phase 2 trade simulation
+        env:
+          START_DATE: ${{ github.event.inputs.start_date || '2021-11-30' }}
+          TARGET_POINTS: ${{ github.event.inputs.target_points || '500' }}
+          FEE_BPS: ${{ github.event.inputs.fee_bps || '10' }}
+          SLIPPAGE_BPS: ${{ github.event.inputs.slippage_bps || '5' }}
+        run: |
+          python backtest/btc_s2_portfolio_backtest.py \
+            --start "$START_DATE" --target "$TARGET_POINTS" \
+            --fee-bps "$FEE_BPS" --slippage-bps "$SLIPPAGE_BPS" \
+            --out output/phase2
       - name: Upload reports
         uses: actions/upload-artifact@v4
         with:
