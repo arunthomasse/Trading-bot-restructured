@@ -2,7 +2,7 @@ name: BTC S2 1H Backtest
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/btc-s2-phase3-research]
     paths:
       - "backtest/**"
       - ".github/workflows/btc-s2-backtest.yml"
@@ -13,7 +13,7 @@ on:
         required: false
         default: "2021-11-30"
       target_points:
-        description: "BTC price target in USD points"
+        description: "BTC price target in USD points (Phase 1/2)"
         required: false
         default: "500"
       fee_bps:
@@ -37,7 +37,7 @@ concurrency:
 jobs:
   backtest:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 50
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -66,6 +66,16 @@ jobs:
             --start "$START_DATE" --target "$TARGET_POINTS" \
             --fee-bps "$FEE_BPS" --slippage-bps "$SLIPPAGE_BPS" \
             --out output/phase2
+      - name: Run Phase 3 filter and out-of-sample research
+        env:
+          START_DATE: ${{ github.event.inputs.start_date || '2021-11-30' }}
+          FEE_BPS: ${{ github.event.inputs.fee_bps || '10' }}
+          SLIPPAGE_BPS: ${{ github.event.inputs.slippage_bps || '5' }}
+        run: |
+          python backtest/btc_s2_phase3_research.py \
+            --start "$START_DATE" --train-end "2025-01-01" \
+            --fee-bps "$FEE_BPS" --slippage-bps "$SLIPPAGE_BPS" \
+            --out output/phase3
       - name: Upload reports
         uses: actions/upload-artifact@v4
         with:
