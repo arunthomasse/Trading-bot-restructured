@@ -147,8 +147,12 @@ def main():
                 all_trades.append(trades)
                 for period, lo, hi in [
                     ("train",start_ts,split_ts),("out_of_sample",split_ts,pd.Timestamp.max.tz_localize("UTC"))]:
-                    sample=trades[(pd.to_datetime(trades.entry_time_utc,utc=True)>=lo)&
-                                  (pd.to_datetime(trades.entry_time_utc,utc=True)<hi)]
+                    entry_times=pd.to_datetime(trades.entry_time_utc,utc=True)
+                    exit_times=pd.to_datetime(trades.exit_time_utc,utc=True)
+                    sample=trades[(entry_times>=lo)&(entry_times<hi)]
+                    if period == "train":
+                        # Do not score a training trade using any post-split price action.
+                        sample=sample[exit_times.loc[sample.index] < hi]
                     row={"period":period,"filter":filt,"target_r":rmult}
                     row.update(stats(sample)); summaries.append(row)
             else:
